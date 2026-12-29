@@ -1,0 +1,10 @@
+const C='farm-v1',S='https://www.gstatic.com/firebasejs/13.5.1/';
+const LOCAL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+const EXT=[S+'firebase-app.js',S+'firebase-auth.js',S+'firebase-firestore.js','https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(async c=>{await c.addAll(LOCAL);await Promise.allSettled(EXT.map(u=>c.add(u)));await self.skipWaiting()})));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET')return;
+const own=u.origin===location.origin,ext=['www.gstatic.com','fonts.googleapis.com','fonts.gstatic.com'].includes(u.hostname);if(!own&&!ext)return;
+const save=res=>{if(res.ok){const copy=res.clone();caches.open(C).then(c=>c.put(r,copy))}return res};
+if(own)e.respondWith(fetch(r).then(save).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||caches.match('index.html'))));
+else e.respondWith(caches.match(r).then(m=>m||fetch(r).then(save)))});
